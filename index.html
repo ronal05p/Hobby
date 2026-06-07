@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="es" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HUBBY - Organizador Personal y Control de Gastos</title>
+    
+    <!-- Google Fonts: Plus Jakarta Sans (Tipografía Ultra-Estilizada y Elegante) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                    },
+                    colors: {
+                        custom: {
+                            50: '#f0fdf4',
+                            500: '#16a34a',
+                            600: '#166534',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="h-full bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-200 transition-colors duration-300">
+
+    <!-- CONTENEDOR DE NOTIFICACIONES TOAST -->
+    <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-3 max-w-md w-full pointer-events-none"></div>
+
+    <!-- PANTALLA DE AUTENTICACIÓN -->
+    <div id="auth-screen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-tr from-slate-100 via-slate-50 to-slate-100 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950">
+        <div class="w-full max-w-md bg-white/60 dark:bg-slate-800/40 backdrop-blur-xl p-8 rounded-2xl shadow-2xl border border-slate-200/50 dark:border-slate-700/30 transition-all duration-300">
+            <!-- Header Auth: Nuevo Logo Minimalista -->
+            <div class="text-center mb-8">
+                <div class="inline-flex items-center justify-center w-12 h-12 rounded-full border-2 border-custom-500 text-custom-500 mb-3 app-logo-vector transition-transform duration-700">
+                    <i class="fa-solid fa-compass-drafting text-xl animate-pulse"></i>
+                </div>
+                <h1 class="text-2xl font-light tracking-widest text-slate-900 dark:text-white uppercase">Hubby</h1>
+                <p class="text-xs font-light tracking-wide text-slate-400 dark:text-slate-500 mt-1">Ecosistema minimalista de organización y finanzas</p>
+            </div>
+
+            <!-- Formulario Login -->
+            <div id="auth-login-view" class="space-y-4">
+                <h2 class="text-base font-medium tracking-tight text-slate-800 dark:text-slate-200 mb-2">Ingresar a la plataforma</h2>
+                <form id="form-login" onsubmit="app.auth.login(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-[10px] font-medium uppercase tracking-widest text-slate-400 mb-1">Usuario o Correo</label>
+                        <input type="text" id="login-user" required class="w-full p-3 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white/50 dark:bg-slate-900/50 focus:ring-1 focus:ring-custom-500 focus:outline-none transition">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-medium uppercase tracking-widest text-slate-400 mb-1">Contraseña</label>
+                        <input type="password" id="login-pass" required class="w-full p-3 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white/50 dark:bg-slate-900/50 focus:ring-1 focus:ring-custom-500 focus:outline-none transition">
+                    </div>
+                    <div class="flex items-center justify-between text-xs font-light">
+                        <label class="flex items-center gap-2 cursor-pointer text-slate-500">
+                            <input type="checkbox" id="login-remember" class="rounded border-slate-300 text-custom-500 focus:ring-custom-500">
+                            <span>Recordarme</span>
+                        </label>
+                        <button type="button" onclick="app.auth.switchView('recover')" class="text-custom-500 hover:underline">¿Olvidaste tu contraseña?</button>
+                    </div>
+                    <button type="submit" class="w-full py-3 bg-custom-500 hover:bg-custom-600 text-white text-sm font-medium rounded-xl shadow-md tracking-wide transition duration-300">Iniciar Sesión</button>
+                </form>
+                <p class="text-center text-xs font-light mt-4 text-slate-500">¿No tienes cuenta? <button onclick="app.auth.switchView('register')" class="text-custom-500 font-medium hover:underline">Crear cuenta</button></p>
+            </div>
+
+            <!-- Formulario Registro -->
+            <div id="auth-register-view" class="space-y-4 hidden">
+                <h2 class="text-base font-medium tracking-tight text-slate-800 dark:text-slate-200 mb-2">Crear Cuenta</h2>
+                <form id="form-register" onsubmit="app.auth.register(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-[10px] font-medium uppercase tracking-widest text-slate-400 mb-1">Nombre de Usuario</label>
+                        <input type="text" id="reg-user" required class="w-full p-3 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white/50 dark:bg-slate-900/50 focus:ring-1 focus:ring-custom-500 focus:outline-none transition">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-medium uppercase tracking-widest text-slate-400 mb-1">Correo Electrónico</label>
+                        <input type="email" id="reg-email" required class="w-full p-3 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white/50 dark:bg-slate-900/50 focus:ring-1 focus:ring-custom-500 focus:outline-none transition">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-medium uppercase tracking-widest text-slate-400 mb-1">Pregunta: ¿Ciudad de nacimiento?</label>
+                        <input type="text" id="reg-question" required class="w-full p-3 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white/50 dark:bg-slate-900/50 focus:ring-1 focus:ring-custom-500 focus:outline-none transition">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-medium uppercase tracking-widest text-slate-400 mb-1">Contraseña (Mín. 8 caracteres)</label>
+                        <input type="password" id="reg-pass" required minlength="8" class="w-full p-3 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white/50 dark:bg-slate-900/50 focus:ring-1 focus:ring-custom-500 focus:outline-none transition">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-medium uppercase tracking-widest text-slate-400 mb-1">Confirmar Contraseña</label>
+                        <input type="password" id="reg-pass-confirm" required class="w-full p-3 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white/50 dark:bg-slate-900/50 focus:ring-1 focus:ring-custom-500 focus:outline-none transition">
+                    </div>
+                    <button type="submit" class="w-full py-3 bg-custom-500 hover:bg-custom-600 text-white text-sm font-medium rounded-xl shadow-md transition duration-300">Registrar Cuenta</button>
+                </form>
+                <p class="text-center text-xs font-light mt-4 text-slate-500">¿Ya tienes cuenta? <button onclick="app.auth.switchView('login')" class="text-custom-500 font-medium hover:underline">Iniciar Sesión</button></p>
+            </div>
+
+            <!-- Formulario Recuperación -->
+            <div id="auth-recover-view" class="space-y-4 hidden">
+                <h2 class="text-base font-medium tracking-tight text-slate-800 dark:text-slate-200 mb-2">Recuperar Acceso</h2>
+                <form id="form-recover" onsubmit="app.auth.recover(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-[10px] font-medium uppercase tracking-widest text-slate-400 mb-1">Usuario o Correo</label>
+                        <input type="text" id="rec-user" required class="w-full p-3 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white/50 dark:bg-slate-900/50 focus:ring-1 focus:ring-custom-500 focus:outline-none transition">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-medium uppercase tracking-widest text-slate-400 mb-1">Respuesta de seguridad</label>
+                        <input type="text" id="rec-answer" required class="w-full p-3 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white/50 dark:bg-slate-900/50 focus:ring-1 focus:ring-custom-500 focus:outline-none transition">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-medium uppercase tracking-widest text-slate-400 mb-1">Nueva Contraseña</label>
+                        <input type="password" id="rec-newpass" required minlength="8" class="w-full p-3 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white/50 dark:bg-slate-900/50 focus:ring-1 focus:ring-custom-500 focus:outline-none transition">
+                    </div>
+                    <button type="submit" class="w-full py-3 bg-custom-500 hover:bg-custom-600 text-white text-sm font-medium rounded-xl shadow-md transition duration-300">Reestablecer Contraseña</button>
+                </form>
+                <p class="text-center text-xs font-light mt-4"><button onclick="app.auth.switchView('login')" class="text-slate-400 hover:underline">Regresar al Login</button></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- APLICACIÓN PRINCIPAL -->
+    <div id="app-screen" class="hidden min-h-screen flex flex-col md:flex-row overflow-hidden">
+        
+        <!-- SIDEBAR -->
+        <aside id="sidebar" class="w-64 bg-white dark:bg-slate-900 border-r border-slate-100 dark:border-slate-800 flex flex-col transition-all duration-300 z-40 fixed md:static inset-y-0 left-0 transform -translate-x-full md:translate-x-0">
+            <!-- Logo Fino en Sidebar -->
+            <div class="p-6 flex items-center justify-between border-b border-slate-50 dark:border-slate-800/60">
+                <div class="flex items-center gap-3">
+                    <div class="w-8 h-8 rounded-full border border-custom-500 text-custom-500 flex items-center justify-center app-logo-vector">
+                        <i class="fa-solid fa-compass-drafting text-xs"></i>
+                    </div>
+                    <span class="text-lg font-light tracking-widest text-slate-900 dark:text-white uppercase">Hubby</span>
+                </div>
+                <button onclick="app.view.toggleSidebar()" class="md:hidden text-slate-400 hover:text-slate-600">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            
+            <!-- Navegación Menú -->
+            <nav class="flex-1 p-4 space-y-1 overflow-y-auto text-sm font-light tracking-wide">
+                <button onclick="app.view.navigateTo('dashboard')" class="nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl transition text-left bg-custom-500 text-white font-normal" id="btn-nav-dashboard">
+                    <i class="fa-solid fa-chart-pie w-4 opacity-80"></i> Dashboard
+                </button>
+                <button onclick="app.view.navigateTo('organizer')" class="nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl transition text-left text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/40" id="btn-nav-organizer">
+                    <i class="fa-solid fa-calendar-check w-4 opacity-80"></i> Organizador
+                </button>
+                <button onclick="app.view.navigateTo('finances')" class="nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl transition text-left text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/40" id="btn-nav-finances">
+                    <i class="fa-solid fa-wallet w-4 opacity-80"></i> Finanzas & Gastos
+                </button>
+                <button onclick="app.view.navigateTo('activity')" class="nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl transition text-left text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/40" id="btn-nav-activity">
+                    <i class="fa-solid fa-clock-rotate-left w-4 opacity-80"></i> Actividad
+                </button>
+                <button onclick="app.view.navigateTo('profile')" class="nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl transition text-left text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/40" id="btn-nav-profile">
+                    <i class="fa-solid fa-user-gear w-4 opacity-80"></i> Perfil
+                </button>
+                <button onclick="app.view.navigateTo('settings')" class="nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl transition text-left text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/40" id="btn-nav-settings">
+                    <i class="fa-solid fa-sliders w-4 opacity-80"></i> Configuración
+                </button>
+            </nav>
+
+            <div class="p-4 border-t border-slate-50 dark:border-slate-800/60">
+                <button onclick="app.auth.logout()" class="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-red-400 hover:bg-red-50/50 dark:hover:bg-red-950/10 text-sm font-light transition text-left">
+                    <i class="fa-solid fa-right-from-bracket w-4"></i> Cerrar Sesión
+                </button>
+            </div>
+        </aside>
+
+        <!-- SUB-CONTENEDOR DE CONTENIDO PRINCIPAL -->
+        <div class="flex-1 flex flex-col min-w-0 overflow-y-auto h-screen relative">
+            
+            <!-- ENCABEZADO SUPERIOR -->
+            <header class="bg-white/70 dark:bg-slate-900/70 backdrop-blur-md border-b border-slate-100 dark:border-slate-800/60 p-4 sticky top-0 z-30 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <button onclick="app.view.toggleSidebar()" class="md:hidden p-2 rounded-lg text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800">
+                        <i class="fa-solid fa-bars text-lg"></i>
+                    </button>
+                    <div>
+                        <h2 class="text-sm font-normal tracking-tight flex items-center gap-1.5">
+                            <span class="text-slate-400 font-light">Bienvenido,</span>
+                            <span id="header-user-display" class="text-slate-800 dark:text-slate-100 font-medium">Usuario</span>
+                        </h2>
+                        <div class="text-[10px] font-light tracking-wide text-slate-400 flex items-center gap-1.5 mt-0.5">
+                            <span id="header-date-display">--/--/----</span>
+                            <span>•</span>
+                            <span id="header-time-display" class="font-mono bg-slate-50 dark:bg-slate-800 px-1 py-0.5 rounded">00:00:00</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="flex items-center gap-3">
+                    <div class="text-right hidden sm:block">
+                        <p id="profile-display-name" class="text-xs font-medium text-slate-700 dark:text-slate-300">Cargando...</p>
+                        <p id="profile-display-email" class="text-[10px] font-light text-slate-400">user@hubby.com</p>
+                    </div>
+                    <div class="w-8 h-8 rounded-full overflow-hidden border border-slate-100 dark:border-slate-800 bg-slate-50 flex items-center justify-center">
+                        <img id="header-avatar" src="https://api.dicebear.com/7.x/bottts/svg?seed=HubbyUser" alt="Avatar" class="w-full h-full object-cover">
+                    </div>
+                </div>
+            </header>
+
+            <!-- VISTAS DE CONTENIDO -->
+            <main class="flex-1 p-4 md:p-6 space-y-6 max-w-7xl w-full mx-auto pb-12">
+                
+                <!-- VISTA 1: DASHBOARD -->
+                <section id="view-dashboard" class="space-y-6 animate-fade-in">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div onclick="app.view.navigateTo('organizer')" class="p-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 flex items-center gap-4 cursor-pointer hover:border-slate-200 dark:hover:border-slate-700 transition duration-300 group">
+                            <div class="w-10 h-10 rounded-full bg-slate-50 dark:bg-slate-800 text-slate-400 flex items-center justify-center text-sm group-hover:bg-custom-500 group-hover:text-white transition duration-300">
+                                <i class="fa-solid fa-list-check"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-sm font-medium tracking-tight text-slate-800 dark:text-white">📋 Organizador Personal</h3>
+                                <p class="text-xs font-light text-slate-400 mt-0.5">Tareas, notas rápidas y recordatorios integrados en un hilo limpio.</p>
+                            </div>
+                        </div>
+                        <div onclick="app.view.navigateTo('finances')" class="p-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 flex items-center gap-4 cursor-pointer hover:border-slate-200 dark:hover:border-slate-700 transition duration-300 group">
+                            <div class="w-10 h-10 rounded-full bg-slate-50 dark:bg-slate-800 text-slate-400 flex items-center justify-center text-sm group-hover:bg-custom-500 group-hover:text-white transition duration-300">
+                                <i class="fa-solid fa-scale-balanced"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-sm font-medium tracking-tight text-slate-800 dark:text-white">💰 Control de Gastos</h3>
+                                <p class="text-xs font-light text-slate-400 mt-0.5">Control inteligente de movimientos, metas e informes de liquidez.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <h2 class="text-xs font-medium tracking-widest uppercase text-slate-400">Métricas de Control</h2>
+                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div class="p-4 bg-white dark:bg-slate-900 rounded-xl border border-slate-100 dark:border-slate-800">
+                            <span class="text-[10px] font-light text-slate-400 uppercase tracking-wider">Tareas Totales</span>
+                            <div class="text-lg font-normal text-slate-800 dark:text-white mt-1 flex items-baseline gap-1.5">
+                                <span id="stat-total-tasks">0</span>
+                                <span class="text-[10px] font-light text-slate-400"><span id="stat-pending-tasks">0</span> pendientes</span>
+                            </div>
+                        </div>
+                        <div class="p-4 bg-white dark:bg-slate-900 rounded-xl border border-slate-100 dark:border-slate-800">
+                            <span class="text-[10px] font-light text-slate-400 uppercase tracking-wider">Productividad</span>
+                            <div class="text-lg font-normal text-custom-500 mt-1" id="stat-prod-weekly">0%</div>
+                        </div>
+                        <div class="p-4 bg-white dark:bg-slate-900 rounded-xl border border-slate-100 dark:border-slate-800">
+                            <span class="text-[10px] font-light text-slate-400 uppercase tracking-wider">Balance Liquidez</span>
+                            <div class="text-lg font-normal text-slate-800 dark:text-white mt-1" id="stat-balance-cash">$0.00</div>
+                        </div>
+                        <div class="p-4 bg-white dark:bg-slate-900 rounded-xl border border-slate-100 dark:border-slate-800">
+                            <span class="text-[10px] font-light text-slate-400 uppercase tracking-wider">Alertas Activas</span>
+                            <div class="text-lg font-normal text-amber-500 mt-1" id="stat-active-alerts">0 Activos</div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="p-4 bg-white dark:bg-slate-900 rounded-xl border border-slate-100 dark:border-slate-800">
+                            <h3 class="font-medium text-[10px] uppercase tracking-widest text-slate-400 mb-4">Flujo Monetario General</h3>
+                            <div class="relative h-60 w-full">
+                                <canvas id="chart-flow-dash"></canvas>
+                            </div>
+                        </div>
+                        <div class="p-4 bg-white dark:bg-slate-900 rounded-xl border border-slate-100 dark:border-slate-800">
+                            <h3 class="font-medium text-[10px] uppercase tracking-widest text-slate-400 mb-4">Distribución Operativa</h3>
+                            <div class="relative h-60 w-full flex justify-center">
+                                <canvas id="chart-pie-dash"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- VISTA 2: ORGANIZADOR PERSONAL -->
+                <section id="view-organizer" class="hidden space-y-6 animate-fade-in">
+                    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
+                        <div>
+                            <h1 class="text-lg font-medium text-slate-900 dark:text-white">Organizador Integral</h1>
+                            <p class="text-xs font-light text-slate-400 mt-0.5">Control fino de actividades diarias</p>
+                        </div>
+                        <div class="flex flex-wrap gap-2 w-full sm:w-auto text-xs font-light">
+                            <input type="text" id="search-organizer" oninput="app.core.renderOrganizer()" placeholder="Buscar..." class="p-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-transparent min-w-[150px] flex-1 focus:ring-1 focus:ring-custom-500 focus:outline-none">
+                            <select id="filter-category" onchange="app.core.renderOrganizer()" class="p-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-500">
+                                <option value="ALL">Categorías</option>
+                                <option value="Personal">Personal</option>
+                                <option value="Estudio">Estudio</option>
+                                <option value="Trabajo">Trabajo</option>
+                                <option value="Hogar">Hogar</option>
+                                <option value="Salud">Salud</option>
+                                <option value="Otros">Otros</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <div class="space-y-4 lg:col-span-2">
+                            <div class="p-4 bg-white dark:bg-slate-900 rounded-xl border border-slate-100 dark:border-slate-800">
+                                <h3 class="text-sm font-medium mb-3 flex items-center gap-2"><i class="fa-solid fa-list-check text-custom-500"></i> Gestor de Tareas</h3>
+                                <form id="form-task" onsubmit="app.core.saveTask(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs font-light">
+                                    <input type="hidden" id="task-id">
+                                    <input type="text" id="task-title" required placeholder="Concepto de la tarea..." class="p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-transparent sm:col-span-3 focus:outline-none focus:ring-1 focus:ring-custom-500">
+                                    <select id="task-priority" required class="p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-transparent text-slate-500">
+                                        <option value="Alta">Prioridad Alta</option>
+                                        <option value="Media" selected>Prioridad Media</option>
+                                        <option value="Baja">Prioridad Baja</option>
+                                    </select>
+                                    <select id="task-cat" required class="p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-transparent text-slate-500">
+                                        <option value="Personal">Personal</option>
+                                        <option value="Estudio">Estudio</option>
+                                        <option value="Trabajo">Trabajo</option>
+                                        <option value="Hogar">Hogar</option>
+                                        <option value="Salud">Salud</option>
+                                        <option value="Otros">Otros</option>
+                                    </select>
+                                    <input type="text" id="task-tags" placeholder="Etiquetas (con coma)" class="p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-transparent focus:outline-none focus:ring-1 focus:ring-custom-500">
+                                    <button type="submit" class="p-2.5 bg-custom-500 text-white rounded-lg font-medium sm:col-span-3 hover:bg-custom-600 transition">Guardar Registro</button>
+                                </form>
+                                <div id="container-tasks" class="mt-4 space-y-2 max-h-80 overflow-y-auto pr-1"></div>
+                            </div>
+
+                            <div class="p-4 bg-white dark:bg-slate-900 rounded-xl border border-slate-100 dark:border-slate-800">
+                                <h3 class="text-sm font-medium mb-3 flex items-center gap-2"><i class="fa-solid fa-calendar-days text-indigo-500"></i> Calendario Visual</h3>
+                                <form id="form-event" onsubmit="app.core.saveEvent(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4 text-xs font-light">
+                                    <input type="hidden" id="event-id">
+                                    <input type="text" id="event-title" required placeholder="Título..." class="p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-transparent sm:col-span-2 focus:outline-none">
+                                    <input type="date" id="event-date" required class="p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-transparent text-slate-500">
+                                    <button type="submit" class="p-2 bg-indigo-500 text-white rounded-lg font-medium sm:col-span-3 hover:bg-indigo-600 transition">Agendar</button>
+                                </form>
+                                <div id="container-events" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-56 overflow-y-auto"></div>
+                            </div>
+                        </div>
+
+                        <div class="space-y-4">
+                            <div class="p-4 bg-white dark:bg-slate-900 rounded-xl border border-slate-100 dark:border-slate-800 flex flex-col h-[280px]">
+                                <h3 class="text-sm font-medium mb-2 flex items-center justify-between">
+                                    <span><i class="fa-solid fa-note-sticky text-amber-500"></i> Notas Libres</span>
+                                    <span class="text-[9px] font-light text-slate-400">Autoguardado</span>
+                                </h3>
+                                <textarea id="notepad-area" oninput="app.core.autoSaveNotes()" placeholder="Cualquier idea suelta..." class="w-full flex-1 p-3 text-xs font-light rounded-lg border border-slate-200 dark:border-slate-700 bg-transparent resize-none focus:outline-none focus:ring-1 focus:ring-amber-500"></textarea>
+                            </div>
+
+                            <div class="p-4 bg-white dark:bg-slate-900 rounded-xl border border-slate-100 dark:border-slate-800">
+                                <h3 class="text-sm font-medium mb-3 flex items-center gap-2"><i class="fa-solid fa-bell text-rose-500"></i> Alertas y Recordatorios</h3>
+                                <form id="form-reminder" onsubmit="app.core.saveReminder(event)" class="space-y-2 mb-3 text-xs font-light">
+                                    <input type="text" id="rem-desc" required placeholder="Recordar..." class="w-full p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-transparent focus:outline-none">
+                                    <div class="grid grid-cols-2 gap-2">
+                                        <input type="date" id="rem-date" required class="p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-transparent text-slate-500">
+                                        <input type="time" id="rem-time" required class="p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-transparent text-slate-500">
+                                    </div>
+                                    <button type="submit" class="w-full p-2 bg-rose-500 text-white rounded-lg font-medium hover:bg-rose-600 transition">Establecer Alerta</button>
+                                </form>
+                                <div id="container-reminders" class="space-y-2 max-h-40 overflow-y-auto"></div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- VISTA 3: GASTOS Y FINANZAS -->
+                <section id="view-finances" class="hidden space-y-6 animate-fade-in">
+                    <div class="border-b border-slate-100 dark:border-slate-800 pb-4">
+                        <h1 class="text-lg font-medium text-slate-900 dark:text-white">Flujos Financieros</h1>
+                        <p class="text-xs font-light text-slate-400 mt-0.5">Control contable de precisión</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <div class="p-4 bg-white dark:bg-slate-900 rounded-xl border border-slate-100 dark:border-slate-800">
+                            <h3 class="text-sm font-medium mb-3">Nueva Transacción</h3>
+                            <form id="form-transaction" onsubmit="app.core.saveTransaction(event)" class="space-y-3 text-xs font-light">
+                                <input type="hidden" id="trans-id">
+                                <div>
+                                    <select id="trans-type" class="w-full p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-transparent text-slate-500">
+                                        <option value="Ingreso">Ingreso (+)</option>
+                                        <option value="Gasto">Gasto (-)</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <input type="number" step="0.01" id="trans-amount" required placeholder="Monto 0.00" class="w-full p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-transparent focus:outline-none">
+                                </div>
+                                <div>
+                                    <select id="trans-cat" class="w-full p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-transparent text-slate-500">
+                                        <option value="Alimentación">Alimentación</option>
+                                        <option value="Transporte">Transporte</option>
+                                        <option value="Comercio/Ventas">Comercio / Ventas</option>
+                                        <option value="Nómina">Nómina / Salario</option>
+                                        <option value="Educación">Educación</option>
+                                        <option value="Entretenimiento">Entretenimiento</option>
+                                        <option value="Salud">Salud</option>
+                                        <option value="Hogar">Hogar</option>
+                                        <option value="Servicios">Servicios</option>
+                                        <option value="Tecnología">Tecnología</option>
+                                        <option value="Compras">Compras</option>
+                                        <option value="Otros">Otros</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <input type="text" id="trans-desc" required placeholder="Concepto..." class="w-full p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-transparent focus:outline-none">
+                                </div>
+                                <div>
+                                    <input type="date" id="trans-date" required class="w-full p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-transparent text-slate-500">
+                                </div>
+                                <button type="submit" class="w-full p-2.5 bg-custom-500 text-white font-medium rounded-lg hover:bg-custom-600 transition">Procesar Movimiento</button>
+                            </form>
+                        </div>
+
+                        <div class="p-4 bg-white dark:bg-slate-900 rounded-xl border border-slate-100 dark:border-slate-800 lg:col-span-2 flex flex-col">
+                            <h3 class="text-sm font-medium mb-3"><i class="fa-solid fa-bullseye text-indigo-500"></i> Metas de Ahorro</h3>
+                            <form id="form-goal" onsubmit="app.core.saveGoal(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4 text-xs font-light">
+                                <input type="hidden" id="goal-id">
+                                <input type="text" id="goal-title" required placeholder="Meta..." class="p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-transparent focus:outline-none">
+                                <input type="number" step="0.01" id="goal-target" required placeholder="Objetivo ($)" class="p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-transparent focus:outline-none">
+                                <input type="number" step="0.01" id="goal-current" required placeholder="Base Inicial ($)" class="p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-transparent focus:outline-none">
+                                <button type="submit" class="w-full sm:col-span-3 p-2 bg-indigo-500 text-white font-medium rounded-lg hover:bg-indigo-600 transition">Crear Fondo</button>
+                            </form>
+                            <div id="container-goals" class="flex-1 space-y-3 max-h-56 overflow-y-auto pr-1"></div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                        <div class="p-4 bg-white dark:bg-slate-900 rounded-xl border border-slate-100 dark:border-slate-800 lg:col-span-2">
+                            <h4 class="text-[10px] font-medium uppercase tracking-widest text-slate-400 mb-2">Evolución de Saldo</h4>
+                            <div class="relative h-60 w-full">
+                                <canvas id="chart-fin-evolution"></canvas>
+                            </div>
+                        </div>
+                        <div class="p-4 bg-white dark:bg-slate-900 rounded-xl border border-slate-100 dark:border-slate-800">
+                            <h4 class="text-[10px] font-medium uppercase tracking-widest text-slate-400 mb-2">Tendencia Analítica</h4>
+                            <div class="relative h-60 w-full flex justify-center">
+                                <canvas id="chart-fin-trends"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tabla Historial -->
+                    <div class="p-4 bg-white dark:bg-slate-900 rounded-xl border border-slate-100 dark:border-slate-800">
+                        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-4">
+                            <h3 class="text-sm font-medium">Historial General Contable</h3>
+                            <div class="flex items-center gap-1.5 text-xs font-light">
+                                <input type="text" id="search-ledger" oninput="app.core.renderFinances()" placeholder="Filtrar..." class="p-1.5 rounded border border-slate-200 dark:border-slate-700 bg-transparent text-xs">
+                                <button onclick="app.data.exportJSON()" class="p-1.5 bg-slate-50 dark:bg-slate-800 rounded font-medium text-[10px] uppercase">JSON</button>
+                                <button onclick="app.data.exportFakePDF()" class="p-1.5 bg-slate-50 dark:bg-slate-800 text-red-400 rounded font-medium text-[10px] uppercase">PDF</button>
+                                <button onclick="app.data.exportFakeExcel()" class="p-1.5 bg-slate-50 dark:bg-slate-800 text-emerald-500 rounded font-medium text-[10px] uppercase">XLSX</button>
+                            </div>
+                        </div>
+                        <div class="overflow-x-auto text-xs font-light">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="border-b border-slate-100 dark:border-slate-800 text-slate-400 text-[10px] uppercase tracking-wider">
+                                        <th class="p-3">Fecha</th>
+                                        <th class="p-3">Descripción</th>
+                                        <th class="p-3">Categoría</th>
+                                        <th class="p-3">Tipo</th>
+                                        <th class="p-3 text-right">Monto</th>
+                                        <th class="p-3 text-center">Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="container-ledger-rows" class="divide-y divide-slate-50 dark:divide-slate-800/40"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- VISTA 4: CENTRO DE ACTIVIDAD -->
+                <section id="view-activity" class="hidden space-y-6 animate-fade-in">
+                    <div class="border-b border-slate-100 dark:border-slate-800 pb-4 flex justify-between items-center">
+                        <div>
+                            <h1 class="text-lg font-medium text-slate-900 dark:text-white">Logs Globales</h1>
+                            <p class="text-xs font-light text-slate-400 mt-0.5">Auditoría del sistema</p>
+                        </div>
+                        <button onclick="app.core.clearLogs()" class="px-3 py-1.5 bg-slate-100 dark:bg-slate-800 text-red-400 rounded-lg text-xs font-light tracking-wide transition">Limpiar Historial</button>
+                    </div>
+                    <div class="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-xl p-4">
+                        <div id="container-logs" class="space-y-1.5 font-mono text-[10px] tracking-wide text-slate-400 max-h-96 overflow-y-auto"></div>
+                    </div>
+                </section>
+
+                <!-- VISTA 5: PERFIL -->
+                <section id="view-profile" class="hidden space-y-6 animate-fade-in">
+                    <div class="border-b border-slate-100 dark:border-slate-800 pb-4">
+                        <h1 class="text-lg font-medium text-slate-900 dark:text-white">Ajustes del Perfil</h1>
+                    </div>
+                    <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-100 dark:border-slate-800 p-6 max-w-2xl">
+                        <form id="form-profile" onsubmit="app.core.updateProfile(event)" class="space-y-4 text-xs font-light">
+                            <div class="flex items-center gap-4 border-b border-slate-50 dark:border-slate-800/60 pb-4">
+                                <div class="w-14 h-14 rounded-full overflow-hidden bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 flex items-center justify-center">
+                                    <img id="profile-avatar-preview" src="" alt="Avatar" class="w-full h-full object-cover">
+                                </div>
+                                <div class="flex-1">
+                                    <label class="block text-[10px] text-slate-400 uppercase tracking-widest mb-1">Semilla Avatar</label>
+                                    <input type="text" id="profile-avatar-seed" oninput="app.core.updateAvatarPreview(this.value)" class="w-full p-2 border border-slate-200 dark:border-slate-700 bg-transparent rounded-lg">
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-[10px] text-slate-400 uppercase tracking-widest mb-1">Nombre Completo</label>
+                                    <input type="text" id="profile-name" required class="w-full p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-transparent focus:outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] text-slate-400 uppercase tracking-widest mb-1">Identificador de Usuario</label>
+                                    <input type="text" id="profile-username" readonly class="w-full p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 cursor-not-allowed">
+                                </div>
+                                <div class="sm:col-span-2">
+                                    <label class="block text-[10px] text-slate-400 uppercase tracking-widest mb-1">Correo Electrónico</label>
+                                    <input type="email" id="profile-email" required class="w-full p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-transparent focus:outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] text-slate-400 uppercase tracking-widest mb-1">Nueva Contraseña</label>
+                                    <input type="password" id="profile-pass" placeholder="Mantener actual" class="w-full p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-transparent focus:outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] text-slate-400 uppercase tracking-widest mb-1">Confirmar Nueva Contraseña</label>
+                                    <input type="password" id="profile-pass-confirm" class="w-full p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-transparent focus:outline-none">
+                                </div>
+                            </div>
+                            <button type="submit" class="w-full py-2.5 bg-custom-500 hover:bg-custom-600 text-white font-medium rounded-lg shadow-sm transition">Actualizar Cuenta</button>
+                        </form>
+                    </div>
+                </section>
+
+                <!-- VISTA 6: CONFIGURACIÓN -->
+                <section id="view-settings" class="hidden space-y-6 animate-fade-in">
+                    <div class="border-b border-slate-100 dark:border-slate-800 pb-4">
+                        <h1 class="text-lg font-medium text-slate-900 dark:text-white">Diseño & Respaldos</h1>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs font-light">
+                        <div class="p-5 bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-xl space-y-4">
+                            <h3 class="text-sm font-medium">Apariencia Visual</h3>
+                            <div>
+                                <label class="block text-[10px] text-slate-400 uppercase tracking-widest mb-2">Tema</label>
+                                <div class="grid grid-cols-2 gap-2 font-medium">
+                                    <button onclick="app.core.setTheme('light')" class="p-2.5 rounded-lg border bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 flex items-center justify-center gap-2"><i class="fa-solid fa-sun text-amber-500"></i> Claro</button>
+                                    <button onclick="app.core.setTheme('dark')" class="p-2.5 rounded-lg border bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 flex items-center justify-center gap-2"><i class="fa-solid fa-moon text-indigo-500"></i> Oscuro</button>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-[10px] text-slate-400 uppercase tracking-widest mb-2">Tonalidad de Acento</label>
+                                <div class="grid grid-cols-4 gap-2 text-[10px] font-medium">
+                                    <button onclick="app.core.setAccentColor('#16a34a')" class="w-full h-8 rounded-lg bg-green-600 text-white">Verde</button>
+                                    <button onclick="app.core.setAccentColor('#2563eb')" class="w-full h-8 rounded-lg bg-blue-600 text-white">Azul</button>
+                                    <button onclick="app.core.setAccentColor('#dc2626')" class="w-full h-8 rounded-lg bg-red-600 text-white">Rojo</button>
+                                    <button onclick="app.core.setAccentColor('#7c3aed')" class="w-full h-8 rounded-lg bg-purple-600 text-white">Morado</button>
+                                    <button onclick="app.core.setAccentColor('#ea580c')" class="w-full h-8 rounded-lg bg-orange-600 text-white">Naranja</button>
+                                    <button onclick="app.core.setAccentColor('#db2777')" class="w-full h-8 rounded-lg bg-pink-600 text-white">Rosa</button>
+                                    <div class="col-span-2 relative">
+                                        <input type="color" onchange="app.core.setAccentColor(this.value)" class="w-full h-8 rounded-lg p-0 border-0 cursor-pointer">
+                                        <span class="absolute inset-0 flex items-center justify-center text-[9px] pointer-events-none mix-blend-difference text-white">Muestra</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="p-5 bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-xl space-y-4">
+                            <h3 class="text-sm font-medium">Gestión Atómica de Datos</h3>
+                            <p class="text-[11px] text-slate-400 leading-relaxed">Permite salvaguardar todas las configuraciones financieras, eventos, logs y estados locales mediante un archivo compacto JSON.</p>
+                            <div class="space-y-2">
+                                <button onclick="app.data.exportJSON()" class="w-full py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-medium rounded-lg flex items-center justify-center gap-2 hover:bg-slate-100 transition">
+                                    <i class="fa-solid fa-download"></i> Descargar Respaldo (.json)
+                                </button>
+                                <label class="w-full py-2.5 bg-slate-50 dark:bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-medium rounded-lg flex items-center justify-center gap-2 hover:bg-slate-100 transition cursor-pointer text-center">
+                                    <i class="fa-solid fa-upload"></i> Cargar Respaldo (.json)
+                                    <input type="file" accept=".json" onchange="app.data.importJSON(event)" class="hidden">
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+            </main>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
